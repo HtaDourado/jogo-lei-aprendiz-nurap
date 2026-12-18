@@ -1,5 +1,5 @@
 from pathlib import Path
-import re, base64, html, json
+import re, base64, html, json, random
 
 src = Path('/home/ubuntu/baralho_desafios_jogo_lei_do_aprendiz_nurap.md').read_text(encoding='utf-8')
 logo = base64.b64encode(Path('/home/ubuntu/logo_nurap.webp').read_bytes()).decode('ascii')
@@ -16,6 +16,15 @@ for m in pat.finditer(src):
         mm=re.search(rf'\*\*{label}:\*\*\s*(.*?)(?=\n\n\*\*|\Z)', body, re.S)
         fields[label.lower()]=re.sub(r'\s+',' ',mm.group(1).strip()) if mm else ''
     cards.append({'code':code,'title':title,'phase':phase_names.get(code[:2],'Coringa'),'challenge':fields['desafio'],'interaction':fields['interação'],'success':fields['sucesso'],'mediation':fields['mediação'],'accessibility':fields['acessibilidade']})
+
+# Intercala deterministicamente as cartas das seções LA, AM, VD e PS.
+# Assim, o baralho visual não exibe blocos separados por seção, mantendo
+# as demais cartas e a seleção por fase do tabuleiro intactas.
+mix_prefixes={'LA','AM','VD','PS'}
+mixed=[c for c in cards if c['code'][:2] in mix_prefixes]
+random.Random(20261218).shuffle(mixed)
+mixed_iter=iter(mixed)
+cards=[next(mixed_iter) if c['code'][:2] in mix_prefixes else c for c in cards]
 
 roles=[
  ('Facilitador(a)','Lê cartas, organiza turnos e acolhe dúvidas.'),
